@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+    <link rel="stylesheet" href="styles.css">
+    <link rel="icon" href="weather-icon.png">
+</head>
+<body>
+    <div class="card">
+        <div class="search">
+            <input id="cityInput" type="text" placeholder="Enter city name">
+            <button id="searchBtn" type="button"><img src="search.png" alt="search"></button>
+        </div>
+        <p id="errorMsg" class="error" style="display:none;"></p>
+        <div class="weather">
+            <img src="weather-icon.png" class="weather-icon">
+            <h1 class="temperature">25°C</h1>
+            <h2 class="city">City Name</h2>
+        </div>
+        <div class="details">
+        <div class="col">
+            <img src="humidity.png">
+            <div>
+                <p class="humidity">50%</p>
+                <p>Humidity</p>
+            </div>
+        </div>
+
+         <div class="col">
+            <img src="wind-img.png">
+            <div>
+                <p class="wind">5 km/hr</p>
+                <p>wind speed</p>
+            </div>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        const apiKey = "ea9f9c21047fd7cab70791bdd1f68cdf";
+        const apiBase = "https://api.openweathermap.org/data/2.5/weather";
+
+        const cityInput = document.getElementById('cityInput');
+
+        const searchBtn = document.getElementById('searchBtn');
+
+        const weatherIcon = document.querySelector('.weather-icon');
+
+        async function fetchWeather(city) {
+            if (!city) return; 
+            const url = `${apiBase}?units=metric&q=${encodeURIComponent(city)}&appid=${apiKey}`;
+            try {
+                // clear previous error before fetching
+                const prevErr = document.getElementById('errorMsg'); if (prevErr) { prevErr.innerText = ''; prevErr.style.display = 'none'; }
+                const response = await fetch(url);
+                const data = await response.json();
+                if (!response.ok) {
+                    console.error('Weather API error', data);
+                    const errEl = document.getElementById('errorMsg');
+                    if (errEl) {
+                        errEl.innerText = data.message ? 'Wrong city — ' + data.message : 'Error fetching weather';
+                        errEl.style.display = 'block';
+                    } else {
+                        alert(data.message || 'Error fetching weather');
+                    }
+                    // hide data blocks on error
+                    const weatherElErr = document.querySelector('.weather'); if (weatherElErr) weatherElErr.style.display = 'none';
+                    const detailsElErr = document.querySelector('.details'); if (detailsElErr) detailsElErr.style.display = 'none';
+                    return;
+                }
+                console.log(data);
+
+                // Update UI with fetched data
+                document.querySelector(".city").innerText = data.name || '';
+                const tempEl = document.querySelector(".temperature");
+                if (tempEl && data.main && typeof data.main.temp !== 'undefined') tempEl.innerText = Math.round(data.main.temp) + "°C";
+                if (data.main && typeof data.main.humidity !== 'undefined') document.querySelector(".humidity").innerText = data.main.humidity + "%";
+                if (data.wind && typeof data.wind.speed !== 'undefined') document.querySelector(".wind").innerText = data.wind.speed + " km/hr";
+
+                // clear any previous error and reveal weather/details
+                const errElClear = document.getElementById('errorMsg');
+                if (errElClear) { errElClear.innerText = ''; errElClear.style.display = 'none'; }
+                const weatherEl = document.querySelector('.weather'); if (weatherEl) weatherEl.style.display = 'block';
+                const detailsEl = document.querySelector('.details'); if (detailsEl) detailsEl.style.display = 'flex';
+
+                // Set weather icon based on main weather description
+                if (data.weather && data.weather[0] && data.weather[0].main) {
+                    const main = data.weather[0].main;
+                    let iconSrc = 'weather-icon.png';
+                    if (main === 'Clouds') iconSrc = 'clouds.png';
+                    else if (main === 'Clear') iconSrc = 'sunny.png';
+                    else if (main === 'Rain') iconSrc = 'heavy-rain.png';
+                    else if (main === 'Drizzle') iconSrc = 'drizzle.png';
+                    else if (main === 'Mist') iconSrc = 'mist.png';
+                    if (weatherIcon) weatherIcon.src = iconSrc;
+                }
+            } catch (err) {
+                console.error('Fetch failed', err);
+                const errEl = document.getElementById('errorMsg');
+                if (errEl) {
+                    errEl.innerText = 'Network error fetching weather';
+                    errEl.style.display = 'block';
+                } else {
+                    alert('Network error fetching weather');
+                }
+                const weatherElErr = document.querySelector('.weather'); if (weatherElErr) weatherElErr.style.display = 'none';
+                const detailsElErr = document.querySelector('.details'); if (detailsElErr) detailsElErr.style.display = 'none';
+            }
+        }
+
+
+
+
+
+        const input = document.getElementById('cityInput');
+        const btn = document.getElementById('searchBtn');
+
+        btn.addEventListener('click', () => {
+            const val = input.value.trim();
+            if (val) fetchWeather(val);
+        });
+
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const val = input.value.trim();
+                if (val) fetchWeather(val);
+            }
+        });
+
+
+    </script>
+</body>
+</html>
